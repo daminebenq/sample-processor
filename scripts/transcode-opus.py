@@ -128,9 +128,14 @@ def process_zmmac1_lib(lib_id, lossless_repo, opus_repo_name):
         wav_path = entry["path"]
         filename = Path(wav_path).name
 
-        # Download via Contents API
+        # Download via raw.githubusercontent.com (handles large files)
+        import urllib.parse as up
+        dl_url = f"https://raw.githubusercontent.com/zmmac1/{lossless_repo}/main/{up.quote(wav_path)}"
         try:
-            wav_data = download_via_api(lossless_repo, wav_path, ZMMAC1_TOKEN, timeout=120)
+            dl_headers = {"Authorization": f"token {ZMMAC1_TOKEN}", "User-Agent": "transcode/1.0"}
+            req = urllib.request.Request(dl_url, headers=dl_headers)
+            with urllib.request.urlopen(req, timeout=120) as r:
+                wav_data = r.read()
         except Exception as e:
             print(f"    [{i}/{len(wav_files)}] download failed: {wav_path}: {e}", flush=True)
             continue
