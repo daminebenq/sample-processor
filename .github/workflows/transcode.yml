@@ -1,0 +1,44 @@
+name: Transcode Opus
+
+on:
+  workflow_dispatch:
+    inputs:
+      lib-id:
+        description: 'Library ID (without .sldf)'
+        required: true
+      lossless-repo:
+        description: 'zmmac1 repo with WAV files'
+        required: true
+      opus-repo:
+        description: 'Target opus repo name'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  transcode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg git python3-pip
+          pip3 install --break-system-packages requests pynacl
+      - name: Transcode
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          ZMMAC1_TOKEN: ${{ secrets.ZMMAC1_TOKEN }}
+          LIB_ID: ${{ inputs.lib-id }}
+          LOSSLESS_REPO: ${{ inputs.lossless-repo }}
+          OPUS_REPO: ${{ inputs.opus-repo }}
+        run: |
+          python3 scripts/transcode-opus.py --lib-id "$LIB_ID" --lossless-repo "$LOSSLESS_REPO" --opus-repo "$OPUS_REPO"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.lib-id }}-transcode-results
+          path: output/
+          retention-days: 7
